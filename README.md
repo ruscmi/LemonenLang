@@ -1,4 +1,4 @@
-# ⚠️ The project is under development,version v0.4
+# ⚠️ The project is under development,version v0.5
 
 == **Russian [README.ru](README.ru.md)** ==
 
