@@ -6,7 +6,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
-set(CMAKE_CXX_FLAGS_RELEASE "-O3 -flto=auto")
+set(CMAKE_CXX_FLAGS_RELEASE "-O3 -flto=auto -march=native")
 find_package(PkgConfig REQUIRED)
 find_package(raylib REQUIRED)
 find_library(READLINE_LIBRARY NAMES readline)
@@ -27,7 +27,7 @@ add_executable(lmnlang
 	src/libs/libs_initr.cpp
 	src/libs/filelib.cpp
 	src/libs/math.cpp
-	
+	src/bin_libs.cpp
 )
 target_link_libraries(lmnlang PRIVATE ${READLINE_LIBRARY} raylib)
 include(GNUInstallDirs)

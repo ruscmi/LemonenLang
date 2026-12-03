@@ -1,9 +1,7 @@
 /*
 	lmnlang - GPL v2.0 - see LICENSE or main.cpp file for details
 */
-#if defined(__ANDROID)
 #include <ctime>
-#endif
 #include <chrono>
 #include <thread>
 #include <iomanip>
@@ -38,8 +36,9 @@ optional<Value>builtin_time(const string& name,const vector<Value>& ev_args,Node
     if(name == "__builtin_gettime") {
     	if(ev_args.size() == 0) {
 	    	auto nowtime = chrono::system_clock::now();
-	    	std::time_t currenttm = chrono::system_clock::to_time_t(nowtime);
-	    	cout<<ctime(&currenttm);
+	    	time_t curt = chrono::system_clock::to_time_t(nowtime);
+	    	string contstr = ctime(&curt);
+	    	return contstr.substr(0,24);
     	}
     	return AcceptValue{};
     }
@@ -88,11 +87,12 @@ optional<Value>builtin_time(const string& name,const vector<Value>& ev_args,Node
 	    	setenv("TZ",get_st.c_str(),1);
 	    	tzset();
 	    	time_t t = time(nullptr);
-	    	cout<< put_time(localtime(&t),"%Y-%m-%d %H:%M:%S") << "\n";
+	    	return (string)put_time(localtime(&t),"%Y-%m-%d %H:%M:%S") << "\n";
 	    	#else
 	    	auto local_zone = chrono::locate_zone(get_st);
 	    	auto time_zone = local_zone->to_local(now);
-	    	cout<<std::format("{:%Y-%m-%d %H:%M:%S}\n",time_zone);
+	    	string formated = format("{:%Y-%m-%d %H:%M:%S}\n",time_zone);
+	    	return formated.substr(0,19);
 	    	#endif
     	}
     	catch(const runtime_error& error) {

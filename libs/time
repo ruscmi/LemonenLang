@@ -2,15 +2,12 @@
 	lmnlib - GPL v2.0 - see LICENSE or main.cpp file for details
                    time sequences by ruscmi
 -/
-
 func time_lmit(time) {
 	return __builtin_wait(time)
 };
-
 func time_current() {
 	return __builtin_gettime()
 };
-
 func time_zone(time) {
 	return __builtin_zonetime(time)
 };
@@ -18,7 +15,7 @@ func time_format(sec) {
 	return __builtin_consttime(sec)
 };
 func time_gettime(par="s") {
-	return __builtin_spectime(par);
+	return __builtin_spectime(par)
 };
 func time_laterdays(first,second,leap) { 
 	if(lmtype(first) == "ARR" && lmtype(second) == "ARR" && lmtype(leap) == "BOOL") {
@@ -67,7 +64,7 @@ func time_laterdays(first,second,leap) {
 				real = res+1
 				return real
 			}else {
-				return 0;
+				return 0
 			}
 		}else {
 			return res
@@ -76,5 +73,5 @@ func time_laterdays(first,second,leap) {
 	str = "\033[1;31m[Lib e]: unknown types,does not exist\033[0m
 	time_laterdays(",lmtos(first),lmtos(second),lmtos(leap),")
 \033[1;34m__unknown_dt_arguments\033[0m";
-	return str;
+	return str
 }

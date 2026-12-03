@@ -5,14 +5,18 @@
 #define RAYGUI_IMPLEMENTATION
 #include "../../include/libs.hpp"
 #include <raylib.h>
+#include <cstdint>
 #include "../../include/raygui.h"
-#include "../../include/dejavu_font.h"
+#include "../../include/robotofontm.h"
 using namespace std;
 #include "../../include/interpreter.hpp"
 static bool is_initw = false;
 static Font customf;
 static bool font_load = false;
 static unordered_map<string,Texture2D>bg_tex_cache;
+static RenderTexture2D actexture;
+static bool isrend_init = false;
+vector<RenderTexture2D>actextures;
 #define execute_error(msg,node) interpreter::execute_error(msg,node)
 optional<Value>builtin_lmngui(const string& name,const vector<Value>& ev_args,Node* node,bool is_sys) {
 	if(name == "__builtin_setsizewindow" && is_initw == true) {
@@ -28,8 +32,165 @@ optional<Value>builtin_lmngui(const string& name,const vector<Value>& ev_args,No
 		}
 		return AcceptValue{};
 	}
+	if(name == "__builtin_getcharpressed" && is_initw == true) {
+		if(ev_args.size() == 0) {
+			int code;
+			size_t char_code = 1;
+			string buildstring;
+			while(true) {
+				code = GetCharPressed();
+				if(code == 0) {
+					break;
+				}
+				if(code >= 0xD800 && code <= 0xDFFF) {
+					continue;
+				}
+				if(code <= 0x7F) char_code = 1;
+				else if(code <= 0x7FF) char_code = 2;
+				else if(code <= 0xFFFF) char_code = 3;
+				else if(code > 0xFFFF) char_code = 4;
+				if(char_code == 1) buildstring += uint8_t(code);
+				else if(char_code == 2) {
+					buildstring += uint8_t(0xC0 | ((code >> 6) & 0x1F));
+					buildstring += uint8_t(0x80 | (code & 0x3F));
+				}
+				else if(char_code == 3) {
+					buildstring += uint8_t(0xE0 | ((code >> 12) & 0x0F));
+					buildstring += uint8_t(0x80 | ((code >> 6) & 0x3F));
+					buildstring += uint8_t(0x80 | (code & 0x3F));
+				}
+				else if(char_code == 4) {
+					buildstring += uint8_t(0xF0 | ((code >> 18) & 0x07));
+					buildstring += uint8_t(0x80 | ((code >> 12) & 0x3F));
+					buildstring += uint8_t(0x80 | ((code >> 6) & 0x3F));
+					buildstring += uint8_t(0x80 | (code & 0x3F));
+				}
+			}
+			return buildstring;
+		}else {
+			execute_error("this function have 0 arguments",node);
+			return ErrorValue{};
+		}
+		return AcceptValue{};
+	}
+	if(name == "__builtinfullscreen" && is_initw == true) {
+		if(ev_args.size() == 0) {
+			int mw = GetMonitorWidth(0);
+			int mh = GetMonitorHeight(0);
+			SetWindowSize(mw,mh);
+			ToggleFullscreen();
+		} 
+		return AcceptValue{};
+	}
+	if(name == "__builtin_getscreen" && is_initw == true) {
+		if(ev_args.size() != 1) {
+			execute_error("need a one argument in __builtin_getscreen(coord)",node);
+			return ErrorValue{};
+		}
+		if(holds_alternative<string>(ev_args[0])) {
+			string getstr = get<string>(ev_args[0]);
+			if(getstr == "x") {
+				return (double)GetScreenWidth();
+			}
+			else if(getstr == "y") {
+				return (double)GetScreenHeight();
+			}else {
+				execute_error("unknown string value",node);
+				return ErrorValue{};
+			}
+		}else {
+			execute_error("need a stringer args value",node);
+			return ErrorValue{};
+		}
+		return AcceptValue{};
+	}
+	if(name == "__builtinwheelmove" && is_initw == true) {
+		if(ev_args.size() == 0) {
+			return (double)GetMouseWheelMove();
+		}else {
+			execute_error("need a void arguments",node);
+			return ErrorValue{};
+		}
+		return AcceptValue{};
+	}
+	if(name == "__builtin_savetexture" && is_initw == true) {
+		if(ev_args.size() == 2) {
+			if(holds_alternative<string>(ev_args[0]) && holds_alternative<double>(ev_args[1])) {
+				const char* strget = get<string>(ev_args[0]).c_str();
+				int id = (int)get<double>(ev_args[1]);
+				if(id >= 0 && id < (int)actextures.size()) {
+					RenderTexture2D targ = actextures[id];
+					Image img = LoadImageFromTexture(targ.texture);
+					ImageFlipVertical(&img);
+					ExportImage(img,strget);
+					UnloadImage(img);
+				}else {
+					execute_error("invalid ID texture for saving",node);
+					return ErrorValue{};
+				}
+			}
+		}
+		return AcceptValue{};
+	}
+	if(name == "__builtin_strendertexture" && is_initw == true) {
+        if(ev_args.size() == 2) {
+            if(holds_alternative<double>(ev_args[0]) && holds_alternative<double>(ev_args[1])) {
+                int getterw = static_cast<int>(get<double>(ev_args[0]));
+                int getterh = static_cast<int>(get<double>(ev_args[1]));
+                if(!isrend_init) { 
+                	RenderTexture2D newtext = LoadRenderTexture(getterw,getterh);
+                	actextures.push_back(newtext);
+                	actexture = newtext;
+                    BeginTextureMode(actexture);
+                    ClearBackground(BLANK);
+                    EndTextureMode();
+                    isrend_init = true;
+                }
+                BeginTextureMode(actexture);
+                int texture_id = static_cast<int>(actextures.size() - 1);
+                return (double)texture_id;
+            }else {
+                execute_error("unknown data-types on lgui_rendertexture()",node);
+                return ErrorValue{};
+            }
+        }else {
+            execute_error("unknown args.size() on lgui_rendertexture()",node);
+            return ErrorValue{};
+        }
+        return AcceptValue{};
+    } 
+    if(name == "__builtinendrendertexture" && is_initw == true) {
+    	if(ev_args.size() == 0) {
+    		EndTextureMode();
+    		DrawTextureRec(actexture.texture,
+    		(Rectangle){0.0f,0.0f,(float)actexture.texture.width,(float)-actexture.texture.height},
+    		(Vector2){0.0f,0.0f},WHITE);
+    	}
+    	return AcceptValue{};
+    }
+	if(name == "__builtin_getscreenwh" && is_initw == true) {
+		if(ev_args.size() == 1) {
+			if(!holds_alternative<string>(ev_args[0])) {
+				execute_error("need a one builtin argument: w or h",node);
+				return ErrorValue{};
+			}
+			string getstr = get<string>(ev_args[0]);
+			if(getstr == "w") {
+				return (double)GetMonitorWidth(0);
+			}
+			else if(getstr == "h") {
+				return (double)GetMonitorHeight(0);
+			}else {
+				return ErrorValue{};
+			}
+		}else {
+			execute_error("need a one builtin argument bro.",node);
+			return ErrorValue{};
+		}
+		return AcceptValue{};
+	}
 	if(name == "__builtin_settexture" && is_initw == true) {
-		if(ev_args.size() != 9) {
+		if(ev_args.size() < 7) {
 			execute_error("need 9 args in lgui_settexture() function",node);
 			return ErrorValue{};
 		}
@@ -80,7 +241,17 @@ optional<Value>builtin_lmngui(const string& name,const vector<Value>& ev_args,No
 			}
 			int txts = static_cast<int>(get<double>(ev_args[5]));
 			bool editmode = get<bool>(ev_args[6]);
-			bool textbox = GuiTextBox((Rectangle){getx,gety,getw,geth},buff,txts,editmode);
+			GuiSetStyle(DEFAULT,TEXT_SIZE,txts);
+			GuiSetStyle(TEXTBOX,BASE_COLOR_NORMAL, ColorToInt((Color){0,0,0,0}));
+			GuiSetStyle(TEXTBOX,BASE_COLOR_FOCUSED, ColorToInt((Color){0,0,0,0}));
+			GuiSetStyle(TEXTBOX,BASE_COLOR_PRESSED, ColorToInt((Color){0,0,0,0}));
+			GuiSetStyle(TEXTBOX,BORDER_COLOR_NORMAL,ColorToInt((Color){0,0,0,0}));
+			GuiSetStyle(TEXTBOX,BORDER_COLOR_FOCUSED,ColorToInt((Color){0,0,0,0}));
+			GuiSetStyle(TEXTBOX,BORDER_COLOR_PRESSED,ColorToInt((Color){0,0,0,0}));
+			GuiSetStyle(TEXTBOX,TEXT_COLOR_NORMAL,ColorToInt((Color){0,0,0,255}));
+			GuiSetStyle(TEXTBOX,TEXT_COLOR_FOCUSED,ColorToInt((Color){0,0,0,255}));
+			GuiSetStyle(TEXTBOX,TEXT_COLOR_PRESSED,ColorToInt((Color){0,0,0,255}));
+			bool textbox = GuiTextBox((Rectangle){getx,gety,getw,geth},buff,sizeof(buff),editmode);
 			if(textbox) {
 				string result_str(buff);
 				buff[0] = '\0';
@@ -93,10 +264,34 @@ optional<Value>builtin_lmngui(const string& name,const vector<Value>& ev_args,No
 		}
 		return AcceptValue{};
 	}
+	if(name == "__builtin_settranspar" && is_initw == false) {
+		if(ev_args.size() == 0) {
+			SetConfigFlags(FLAG_WINDOW_TRANSPARENT);
+		}
+		return AcceptValue{};
+	}
+	if(name == "__builtin_deletewundecor" && is_initw == false) {
+		if(ev_args.size() == 0){
+			SetConfigFlags(FLAG_WINDOW_UNDECORATED);
+		}
+		return AcceptValue{};
+	}
+	if(name == "__builtin_resizewin" && is_initw == false) {
+		if(ev_args.size() == 0) {
+			SetConfigFlags(FLAG_WINDOW_RESIZABLE);
+		}
+		return AcceptValue{};
+	}
+	if(name == "__builtin_setmsaa4x" && is_initw == false) {
+		if(ev_args.size() == 0) {
+			SetConfigFlags(FLAG_MSAA_4X_HINT);
+		}
+		return AcceptValue{};
+	}
 	if(name == "__builtin_initw") {
 		if(ev_args.size() >= 3) {
-			if(!holds_alternative<double>(ev_args[0]) && !holds_alternative<double>(ev_args[1])
-			&& !holds_alternative<string>(ev_args[2])) {
+			if(!holds_alternative<double>(ev_args[0]) || !holds_alternative<double>(ev_args[1])
+			|| !holds_alternative<string>(ev_args[2])) {
 				execute_error("execute unknown data-type parametrs",node);
 			}else {
 				SetTraceLogLevel(LOG_NONE);
@@ -108,12 +303,13 @@ optional<Value>builtin_lmngui(const string& name,const vector<Value>& ev_args,No
 				int count = 0;
 				for (int i = 32; i < 126; i++) codepoints[count++] = i;
 				for (int i = 0x0400; i <= 0x04FF; i++) codepoints[count++] = i;
-				customf = LoadFontFromMemory(".ttf", DejaVuSans_ttf, DejaVuSans_ttf_len, 32, codepoints, count);
+				customf = LoadFontFromMemory(".ttf", Roboto_Medium_ttf, Roboto_Medium_ttf_len, 32, codepoints, count);
+				SetTextureFilter(customf.texture, TEXTURE_FILTER_BILINEAR);
 				GuiSetFont(customf);
 				is_initw = true;
 				cout<<"[LMNGUI]: Load complete. lmngui by ruscmi\n";
 				cout<<"[LMNGUI]: Im love lemons. github.com/ruscmi/LemonenLang\n";
-				cout<<"[LMNGUI]: current font: DejaVuSans_ttf\n";
+				cout<<"[LMNGUI]: current font: JetBrainsNerdFonts-Bold\n";
 				cout<<"[LMNGUI]: window size: X: "<<x_par<<" Y: "<<y_par<<" NAME: "<<name<<"\n";
 			}
 		}
@@ -463,16 +659,21 @@ optional<Value>builtin_lmngui(const string& name,const vector<Value>& ev_args,No
 		return AcceptValue{};
 	}
 	if(name == "__builtin_bgdraw") {
-		if(ev_args.size() == 3 && is_initw == true) {
+		if(ev_args.size() >= 4 && is_initw == true) {
 			if(holds_alternative<double>(ev_args[0]) && holds_alternative<double>(ev_args[1])
 			&& holds_alternative<double>(ev_args[2])) {
 	    		double c_1 = get<double>(ev_args[0]);
 	    		double c_2 = get<double>(ev_args[1]);
 	    		double c_3 = get<double>(ev_args[2]);
+	    		unsigned char con_4 = 255;
+	    		if(holds_alternative<double>(ev_args[3])) {
+	    			double c_4 = get<double>(ev_args[3]);
+	    			con_4 = static_cast<unsigned char>(c_4);
+	    		}
 	    		unsigned char con_1 = static_cast<unsigned char>(c_1);
 	    		unsigned char con_2 = static_cast<unsigned char>(c_2);
 				unsigned char con_3 = static_cast<unsigned char>(c_3);
-		    	ClearBackground(Color { con_1,con_2,con_3,255 });
+		    	ClearBackground(Color { con_1,con_2,con_3,con_4 });
 		    }
 	    	else if(holds_alternative<string>(ev_args[0]) && holds_alternative<double>(ev_args[1])
 	    	&& holds_alternative<double>(ev_args[2])) {

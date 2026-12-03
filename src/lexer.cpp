@@ -89,6 +89,16 @@ vector<Token>& LEX::tokenize(const string &code) {
         tokens.push_back(T);
         continue;
 	  }
+	  if ((current == '+' && i + 1 < len && code[i + 1] == '+') || (current == '-' && i + 1 < len && code[i + 1] == '-')) {
+	    string val(2,current);
+	    T.KEY = TTYPE::INCREMENT;
+	    T.VAL = val;
+	    T.LINE = start_line;
+	    T.COL = start_col;
+	    tokens.push_back(T);
+	    step(); step();
+	    continue;
+	  }
 	  if (current == '/' && i + 1 < len && code[i + 1] == '/') {
 	    while(i < len && code[i] != '\n' ) { step(); }
 	    continue;
@@ -102,7 +112,7 @@ vector<Token>& LEX::tokenize(const string &code) {
 	    if(i + 1 < len) {
 	        step(); step();
 	    }else {
-	        cout<<"\033[1;31mE: unclosed note\033[0m"<<endl;
+	        cout<<"\033[1;31m[Lexer error]: unclosed note\033[0m"<<endl;
 	    }
         continue;
 	  }
@@ -191,14 +201,15 @@ vector<Token>& LEX::tokenize(const string &code) {
 	  	            val += '\r';
                 }else if(code[i + 1] == '\\') {
 	  	            val += '\\';
-	  	        }else if(code[i + 1] == 'x') {
+	  	        }
+	  	        else if(code[i + 1] == 'x') {
                     if(i + 3 < len && isxdigit(code[i + 2]) && isxdigit(code[i + 3])) {
                         string hex = code.substr(i + 2,2);
                         char byte = static_cast<char>(stoi(hex,nullptr,16));
                         val += byte;
                         step(); step();
                     }else {
-                        cout<<"\033[1;31mE: invalid hex arguments \033[0m"<<endl;
+                        cout<<"\033[1;31m[Lexer error]: invalid hex arguments \033[0m"<<endl;
                         tokens.clear();
                         return tokens;
                     }
@@ -232,7 +243,7 @@ vector<Token>& LEX::tokenize(const string &code) {
 		  	tokens.push_back(T);
 		}
 		else {
-			cout<<"\033[1;31mE: expected (\033[0m"<<quote<<"\033[1;31m)\033[0m"<<endl;
+			cout<<"\033[1;31m[Lexer error]: expected (\033[0m"<<quote<<"\033[1;31m)\033[0m"<<endl;
 			tokens.clear();
 			return tokens;
 		}

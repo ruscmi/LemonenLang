@@ -4,7 +4,7 @@
 -/
 
 // FUNCTIONS
-
+GLOBAL_VALUE_LOOPS = [0];
 func math_full(num) {
 	if(lmlen(lmtos(num)) > 6) {
 		return lmtos(num)
@@ -13,8 +13,8 @@ func math_full(num) {
 	}
 };
 func math_fibonacci(n) {
-	if( n <= 0) return 0;
-	if( n == 1) return 1;
+	if( n <= 0) return 0
+	if( n == 1) return 1
 	a = 0
 	b = 1
 	c = 0
@@ -39,9 +39,9 @@ func math_iseven(num) {
 };
 func math_max(a,b) {
 	if(a<b) {
-		return b;
+		return b
 	}else {
-		return a;
+		return a
 	}
 };
 func math_min(a,b) {

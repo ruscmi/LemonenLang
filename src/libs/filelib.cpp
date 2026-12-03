@@ -2,6 +2,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <filesystem>
 using namespace std;
 #define execute_error(msg,node) interpreter::execute_error(msg,node)
 optional<Value>builtin_filereg(const string& name,const vector<Value>& ev_args,Node* node,bool is_sys) {
@@ -18,6 +19,31 @@ optional<Value>builtin_filereg(const string& name,const vector<Value>& ev_args,N
 			}
 		}
 		return AcceptValue{}; 
+	}
+	if(name == "__builtin_directoryfiles") {
+		if(ev_args.size() == 1) {
+			if(!holds_alternative<string>(ev_args[0])) {
+				execute_error("unknown argument in function need a stringer value",node);
+				return ErrorValue{};
+			}
+			string directory = get<string>(ev_args[0]);
+			vector<Value>files;
+			if(!filesystem::exists(directory) || !filesystem::is_directory(directory)) {
+				execute_error("directory return null value",node);
+				return ErrorValue{};
+			}
+			for(const auto& entry : filesystem::directory_iterator(directory)) {
+				if(entry.is_regular_file()) {
+					string filename = entry.path().filename().string();
+					files.push_back(filename);
+				}
+			}
+			return make_shared<ArrayValue>(files);
+		}else {
+			execute_error("need a one argument in file_getdirfiles()",node);
+			return ErrorValue{};
+		}
+		return AcceptValue{};
 	}
 	if(name == "__builtin_fileread") {
 		if(ev_args.size() == 1) {

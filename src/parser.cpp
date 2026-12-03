@@ -26,16 +26,29 @@ Token Parser::advanced() {
 	}
 	return tokenize[position -1];
 }
-void Parser::error(const string& msg) {
+std::string Parser::error(const std::string& msg) {
     Token current = peer();
-    cerr<<"\033[1;31m[e]: "<<msg<<"\033[0m"<<endl;
-    if(!current.VAL.empty()) {
-        cerr<<" "<<current.LINE<<" |\n   | '"<<current.VAL<<"'"<<endl;
-        cerr<<"\033[1;34m     ^----------"<<"this in col:\033[0m"<<"["<<current.COL<<"]"<<endl;
-    }else {
-        cerr<<" "<<current.LINE<<" |\n   |"<<" "<<endl;
-        cerr<<"\033[1;34m     ^---unexpected input in col:\033[0m"<<"["<<current.COL<<"]"<<endl;
-    }
+    if(this->mode == false) {
+	    cerr<<"\033[1;31m[Parse error]: "<<msg<<"\033[0m"<<endl;
+	    if(!current.VAL.empty()) {
+	        cerr<<" "<<current.LINE<<" |\n   | '"<<current.VAL<<"'"<<endl;
+	        cerr<<"\033[1;34m     ^----------"<<"this in col:\033[0m"<<"["<<current.COL<<"]"<<endl;
+	    }else {
+	        cerr<<" "<<current.LINE<<" |\n   |"<<" "<<endl;
+	        cerr<<"\033[1;34m     ^---unexpected input in col:\033[0m"<<"["<<current.COL<<"]"<<endl;
+	    }
+	}else {
+		this->code_error += "\033[1;31m[Parse error]: " + msg + "\033[0m" + "\n";
+		if(!current.VAL.empty()) {
+			this->code_error += " " + to_string(current.LINE) + " |\n   | '" + current.VAL + "'" + "\n";
+			this->code_error += string("\033[1;34m     ^----------") + string("this in col:\033[0m") + string("[") + to_string(current.COL) + string("]") + string("\n");
+		}else {
+			this->code_error += " " + to_string(current.LINE) + " |\n   |" + " ";
+			this->code_error += string("\033[1;34m     ^---unexpected input in col:\033[0m") + "[" + to_string(current.COL) + string("]") + string("\n");
+		}
+		return this->code_error;
+	}
+	return "";
 }
 unique_ptr<Node> Parser::parse_program() {
 	for(const auto& token : tokenize ) {
@@ -63,10 +76,21 @@ unique_ptr<Node> Parser::parse_program() {
     }
     return end;
 }
+unique_ptr<Node> Parser::parse_null() {
+	if(peer().KEY == TTYPE::STRING && peer().VAL == "null") {
+		advanced();
+		auto nullval = make_unique<Node>(peer());
+		nullval->KEY = ST_NULL;
+		nullval->VAL = "null";
+		return nullval;
+	}
+	return nullptr;
+}
 unique_ptr<Node> Parser::parse_lmnlang() {
 	auto lmnlang = make_unique<Node>(peer());
 	lmnlang->KEY = ST_LMNLANG;
 	lmnlang->VAL = "lemonen";
+	lmnlang->lemonen_mode = "classic";
 	if(peer().KEY == TTYPE::SEPARATOR&& peer().VAL == "(") {
 		advanced();
 		if(peer().KEY == TTYPE::SEPARATOR && peer().VAL == ")") {
@@ -74,11 +98,27 @@ unique_ptr<Node> Parser::parse_lmnlang() {
 		}else {
 			unique_ptr<Node>lmnexp = parse_expression();
 			lmnlang->right_index = move(lmnexp);
-			if(peer().KEY != TTYPE::SEPARATOR && peer().VAL != ")") {
+			if(!(peer().KEY == TTYPE::SEPARATOR && peer().VAL == ")")) {
+				if(peer().KEY == TTYPE::SEPARATOR && peer().VAL == ",") {
+					advanced();
+					if(peer().KEY == TTYPE::STRING && (peer().VAL == "classic" || peer().VAL == "safe")) {
+						lmnlang->lemonen_mode = peer().VAL;
+						advanced();
+					}else {
+						error("unknown mode for lemonen() function parsing");
+						return nullptr;
+					}
+				}else {
+					error("need bracket or mode argument in lemonen() function");
+					return nullptr;
+				}
+			}
+			if(peer().KEY == TTYPE::SEPARATOR && peer().VAL == ")") {
+				advanced();	
+			}else {
 				error("expected ')' in lemonen function");
 				return nullptr;
 			}
-			advanced();
 		}
 	}else {
 		error("expected '(' in lemonen function");
@@ -142,9 +182,10 @@ unique_ptr<Node> Parser::parse_for() {
         error("expected ';' in for arguments");
         return nullptr;
     }
-    unique_ptr<Node> three_ex = parse_assignment();
+    unique_ptr<Node> three_ex = parse_statement();
     if(!three_ex) {
         error("expected three argument in for cycle");
+        return nullptr;
     }
     if(peer().KEY == TTYPE::SEPARATOR && peer().VAL == ")") {
         advanced();
@@ -252,6 +293,7 @@ unique_ptr<Node> Parser::parse_func() {
                     return nullptr;
                 }
             }
+            advanced();
         }else {
             expr = parse_statement();
             if(expr)then_node->children.push_back(move(expr));
@@ -260,13 +302,16 @@ unique_ptr<Node> Parser::parse_func() {
             	return nullptr;
             }
         }
-        advanced();
+        //advanced();
         auto func = make_unique<Node>(peer());
         func->KEY = ST_FUNC;
         func->VAL = val;
         func->children = move(args);
         func->right_index = move(then_node);
         return func;
+    }else {
+    	error("need a stringer name of function");
+    	return nullptr;
     }
     return nullptr;
 }
@@ -278,9 +323,6 @@ unique_ptr<Node> Parser::parse_return() {
     if(!returner->right_index) {
         error("returning null zero value in returner->right_index");
         return nullptr;
-    }
-    if(peer().KEY == TTYPE::END_EX) {
-        advanced();
     }
     return returner;
 }
@@ -706,6 +748,9 @@ unique_ptr<Node> Parser::parse_statement() {
 	            is_assignment = true;
 	            break;
 	        }
+	        if(parens <= -1) {
+	        	break;
+	        }
 	        pos_expr++;
 	    }
 	    if(is_assignment) {
@@ -771,6 +816,11 @@ unique_ptr<Node> Parser::parse_assignment() {
     return assign;
 }
 unique_ptr<Node> Parser::parse_factor() {
+	parse_killer pkiller;
+	if(POINTS_CALL >= MAX_CALL_POINTS) {
+		error("stack overflow,bro");
+		return nullptr;
+	}
 	Token current = peer();
 	unique_ptr<Node>left = nullptr;
     if(current.KEY == TTYPE::NUMBER) {
@@ -784,6 +834,9 @@ unique_ptr<Node> Parser::parse_factor() {
 	    if(current.VAL == "lmout") {
 	        advanced();
             left = parse_input();
+	    }
+	    else if(current.VAL == "null") {
+	    	left = parse_null();
 	    }
 	    else if(current.VAL == "lmtod") {
 	        advanced();
@@ -964,6 +1017,21 @@ unique_ptr<Node> Parser::parse_factor() {
         left = move(dictionary);
         return left;
     }
+    else if(current.KEY == TTYPE::INCREMENT) {
+    	Token inccur = peer();
+    	advanced();
+    	unique_ptr<Node> right = parse_factor();
+    	if(right == nullptr) {
+    		error("null value on right index increment");
+    		return nullptr;
+    	}
+    	auto node = make_unique<Node>(peer());
+    	node->KEY = ST_PREF_INCREMENT;
+    	node->VAL = inccur.VAL;
+    	node->left_index = nullptr;
+    	node->right_index = move(right);
+    	left = move(node);
+    }
 	else if(current.KEY == TTYPE::STRING_LIT) {
 		auto node = make_unique<Node>(peer());
 		node->KEY = ST_STRING;
@@ -997,7 +1065,7 @@ unique_ptr<Node> Parser::parse_factor() {
 	}
 	else if(current.KEY == TTYPE::SEPARATOR && current.VAL == "(" ) {
 		advanced();
-		unique_ptr<Node>inner = parse_expression();
+		unique_ptr<Node>inner = parse_boolea_expression();
 		if(peer().KEY == TTYPE::SEPARATOR && peer().VAL == ")" ) {
 			advanced();
 			return inner;
@@ -1013,6 +1081,14 @@ unique_ptr<Node> Parser::parse_factor() {
 		return nullptr;
 	}
 	if(!left) {return nullptr;}
+	while(peer().KEY == TTYPE::INCREMENT) {
+		auto node = make_unique<Node>(peer());
+		node->KEY = ST_INCREMENT;
+		node->VAL = peer().VAL;
+		node->left_index = move(left);
+		left = move(node);
+		advanced();
+	}
 	while(peer().KEY == TTYPE::SEPARATOR && peer().VAL == "[") {
 	    advanced();
 	    unique_ptr<Node> expr = parse_expression();

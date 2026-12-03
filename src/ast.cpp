@@ -4,6 +4,8 @@
 #include <iostream>
 #include "../include/ast.hpp"
 using namespace std;
+static int print_depth = 0;
+const int max_depth = 500;
 void print_tree(const Node* node, unsigned int level) {
 	if(node == nullptr) { return; }
 	for(unsigned int i = 0; i < level; i++ ) { cout<<"   "; }
@@ -49,40 +51,57 @@ void print_tree(const Node* node, unsigned int level) {
 	print_tree(node->right_index.get(), level + 1);
 }
 void print_array(const Value& val) {
-    if (holds_alternative<double>(val)) {
-        cout << get<double>(val);
-    }else if (holds_alternative<string>(val)) {
-        cout << get<string>(val);
-    }else if(holds_alternative<bool>(val)) {
-        cout << (get<bool>(val) ? "true" : "false");
-    }else if (holds_alternative<shared_ptr<ArrayValue>>(val)) {
-        auto arr = get<shared_ptr<ArrayValue>>(val);
-        cout << "[";
-        for (size_t i = 0; i < arr->elements.size(); ++i) {
-            print_array(arr->elements[i]);
-            if (i != arr->elements.size() - 1) cout << ", ";
-        }
-        cout << "]";
-    }
-    else if(holds_alternative<shared_ptr<DictValue>>(val)) {
-        auto dict = get<shared_ptr<DictValue>>(val);
-        cout << "{";
-        bool first = true;
-        for(const auto& [key,val] : dict->dict_val) {
-            if(!first) {
-                cout<<", ";
-            }
-            first = false;
-            cout<<"'"<<key<<"' : ";
-            print_array(val);
-        }
-        cout<<"}";
-    } 
-    else if(holds_alternative<ErrorValue>(val)) { }
-    else if(holds_alternative<AcceptValue>(val)) { }
-    else if(holds_alternative<Breaker>(val)) { }
-    else if(holds_alternative<Continuer>(val)) { }
-    else {
-        cout << "?";
-    }
+	++print_depth;
+	if(print_depth >= max_depth) {
+		--print_depth;
+		cout<<" ... ";
+	}else {
+	    if (holds_alternative<double>(val)) {
+	    	--print_depth;
+	        cout << get<double>(val);
+	    }else if (holds_alternative<string>(val)) {
+	    	--print_depth;
+	        cout << get<string>(val);
+	    }else if (holds_alternative<NullValue>(val)) {
+	    	--print_depth;
+	    	cout << "null";
+	    }
+	    else if(holds_alternative<bool>(val)) {
+	    	--print_depth;
+	        cout << (get<bool>(val) ? "true" : "false");
+	    }
+	    else if (holds_alternative<shared_ptr<ArrayValue>>(val)) {
+	    	auto arr = get<shared_ptr<ArrayValue>>(val);
+	        cout << "[";
+	        for (size_t i = 0; i < arr->elements.size(); ++i) {
+	            print_array(arr->elements[i]);
+	            if (i != arr->elements.size() - 1) cout << ", ";
+	        }
+	        cout << "]";
+			--print_depth;
+	    }
+	    else if(holds_alternative<shared_ptr<DictValue>>(val)) {
+	        auto dict = get<shared_ptr<DictValue>>(val);
+	        cout << "{";
+	        bool first = true;
+	        for(const auto& [key,val] : dict->dict_val) {
+	            if(!first) {
+	                cout<<", ";
+	            }
+	            first = false;
+	            cout<<"'"<<key<<"' : ";
+	            print_array(val);
+	        }
+	        cout<<"}";
+	        --print_depth;
+	    } 
+	    else if(holds_alternative<ErrorValue>(val)) {--print_depth; }
+	    else if(holds_alternative<AcceptValue>(val)) {--print_depth; }
+	    else if(holds_alternative<Breaker>(val)) {--print_depth; }
+	    else if(holds_alternative<Continuer>(val)) {--print_depth; }
+	    else {
+	        cout << "?";
+	        --print_depth;
+	    }
+   }
 }

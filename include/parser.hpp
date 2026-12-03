@@ -5,16 +5,21 @@
 #include <vector>
 #include <string>
 #include "ast.hpp"
+static int POINTS_CALL = 0;
+const int MAX_CALL_POINTS = 250;
 class Parser {
 private:
     unsigned int position = 0;
     std::vector<Token> tokenize;
 public:
+	std::string code_error;
+	bool mode = false;
 	void setTokens(const std::vector<Token>& tokenize);
 	Token peer();
 	Token advanced();
-	void error(const std::string& msg);
+	std::string error(const std::string& msg);
 	std::unique_ptr<Node> parse_program();
+	std::unique_ptr<Node> parse_null();
 	std::unique_ptr<Node> parse_lmnlang();
 	std::unique_ptr<Node> parse_tostr();
 	std::unique_ptr<Node> parse_for();
@@ -39,4 +44,13 @@ public:
 	std::unique_ptr<Node> parse_logic_expression();
 	std::unique_ptr<Node> parse_term();
 	std::unique_ptr<Node> parse_expression();
+};
+class parse_killer {
+	public:
+		parse_killer() {
+			++POINTS_CALL;
+		}	
+		~parse_killer() {
+			--POINTS_CALL;
+		}
 };

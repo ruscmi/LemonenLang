@@ -133,7 +133,11 @@ optional<Value>builtin_system(const string& name,const vector<Value>& ev_args,No
     }
     if(name == "__builtin_gethome") {
     	if(ev_args.size() == 0) {
-    		const char* homedir = std::getenv("HOME");
+    		#if defined(__linux__)
+    		const char* homedir = getenv("HOME");
+    		#elif defined(_WIN32) || defined(_WIN64)
+    		const char* homedir = getenv("USERPROFILE");
+    		#endif
     		if(homedir) {
     			return (string)homedir;
     		}

@@ -7,3 +7,6 @@ func file_write(filename,code) {
 func file_isopen(filename) {
 	return __builtin_fileisopen(filename)
 };
+func file_getdirfiles(direct) {
+	return __builtin_directoryfiles(direct)
+};

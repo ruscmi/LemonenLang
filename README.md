@@ -20,8 +20,7 @@ What has been done in it?
 - **Interpreter**
 - **Runner**
 - **Libs**
-
-Im using unordered_map to memory for variables,it works very fast and builds an AST tree almost instantly.
+- **GUI**
 
 to view commands and learn through manuals, enter the following inside the REPL mod:
 
@@ -30,6 +29,17 @@ man list
 ```
 
 or see [manual](src/manual.cpp)
+
+Example code:
+
+```cpp
+// easy example code give your operation system
+lmuck("Hello,world!");
+inpl = lmout("Inpline: ");
+if(inpl == "GETOS") {
+	lmport(system);sys_getos()
+}else lmuck("Unknown!")
+```
 
 The language is updated daily and I try to work on it alone.
 
@@ -46,6 +56,17 @@ To get started, copy the repository and go to it.
 git clone https://github.com/ruscmi/LemonenLang && cd LemonenLang
 ```
 
+== **FOR ANDROID** ==
+
+Download this:
+```bash
+pkg install pkg-config raylib readline cmake
+```
+
+== **FOR LINUX** ==
+
+This depends on your package manager; you need to install: readline, raylib, cmake
+
 After that, just run the bash script, which will compile everything you need for you.
 
 ```bash
@@ -54,29 +75,7 @@ chmod +x builder.sh
 ```
 == **FOR WINDOWS** ==
 
-1.Download a installator [MSYS2](https://www.msys2.org/) 
-
-2.Run MSYS2 UCRT64
-
-3.Execute in terminal:
-
-```bash
-pacman -Syu
-```
-
-4.Download dev tools:
-
-```bash
-pacman -S --needed base-devel mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-readline
-```
-
-5.Move to the directory with LemonenLang and compile the language there using the builder.sh script
-
-**OR**
-
-run lemonen.exe
-
-lol.
+please run lmnlang.exe
 
 **Executing files and REPL**
 
@@ -122,7 +121,7 @@ ON WINDOWS
 
 But since the v0.2 update, you can run it simply with the command in the terminal:
 
-WARNING: this work but your system is unix-like 
+WARNING: this work but your system is unix-like (in Windows for run interpreter press to lmnlang file)
 
 ```bash
 lmnlang
@@ -133,6 +132,8 @@ for open files:
 ```bash
 lmnlang --file /path/to/directory
 ```
+
+!WARNING: Old code written in lmnlang might not work due to updates to certain functions and bug fixes.
 
 thanks for reading tutorial
 

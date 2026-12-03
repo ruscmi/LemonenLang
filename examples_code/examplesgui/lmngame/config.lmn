@@ -1,0 +1,3 @@
+fps = 30;
+screenx,screeny = 500,500;
+animfps = 30
