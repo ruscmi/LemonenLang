@@ -8,6 +8,14 @@ optional<Value>builtin_math(const string& name,const vector<Value>& ev_args,Node
 	if(name == "__builtin_nan") {
 		return double(nan(""));
 	}
+	if(name == "__builtin_sqrt") {
+		if(ev_args.size() == 1) {
+			if(holds_alternative<double>(ev_args[0])) {
+				return sqrt(get<double>(ev_args[0]));
+			}
+		}
+		return AcceptValue{};
+	}
 	return nullopt;
 }
 struct mathlibreg {

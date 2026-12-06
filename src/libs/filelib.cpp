@@ -20,6 +20,27 @@ optional<Value>builtin_filereg(const string& name,const vector<Value>& ev_args,N
 		}
 		return AcceptValue{}; 
 	}
+	if(name == "__builtin_deletefilesindir") {
+		if(ev_args.size() == 1) {
+			if(holds_alternative<string>(ev_args[0])) {
+				string dir = get<string>(ev_args[0]);
+				if(!filesystem::exists(dir) || !filesystem::is_directory(dir)) {
+					execute_error("directory return null value",node);
+					return ErrorValue{};
+				}
+				for(const auto& entry : filesystem::directory_iterator(dir)) {
+					filesystem::remove_all(entry.path());
+				}
+			}else {
+				execute_error("need a stringer argument",node);
+				return ErrorValue{};
+			}
+		}else {
+			execute_error("need a one argument",node);
+			return ErrorValue{};
+		}
+		return AcceptValue{};
+	}
 	if(name == "__builtin_directoryfiles") {
 		if(ev_args.size() == 1) {
 			if(!holds_alternative<string>(ev_args[0])) {

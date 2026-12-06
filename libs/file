@@ -10,3 +10,6 @@ func file_isopen(filename) {
 func file_getdirfiles(direct) {
 	return __builtin_directoryfiles(direct)
 };
+func file_deletefilesindir(dir) {
+	__builtin_deletefilesindir(dir)
+};

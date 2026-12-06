@@ -80,6 +80,9 @@ func math_floor(num) {
 		return num - rem - 1
 	}
 };
+func math_root(num) {
+	return __builtin_sqrt(num)
+};
 
 // CONSTANTS
 
