@@ -1,3 +1,7 @@
 media/* linguist-vendored
 include/raygui.h linguist-vendored
 include/robotofontm.h linguist-vendored
+include/pixelfont.h linguist-vendored
+include/bebasfont.h linguist-vendored
+include/geistfont.h linguist-vendored
+include/libs/*
