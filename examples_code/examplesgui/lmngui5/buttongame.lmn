@@ -60,7 +60,7 @@ if(sys_getos() != "windows") {
 			lgui_draw_quadline(180,110,75,100,0.2,50,3,90,90,90,255);
 			lgui_draw_quad(188,115,60,60,0.2,20,255,0,0,255);
 			if(lgui_drawbuttonlmn(195,180,[40,20],"quad","BUY",15,0,0)) {
-				if(saved == 100) {
+				if(saved == 1) {
 					mult = 1;
 					saved = saved - 100
 					color = [255,0,0];

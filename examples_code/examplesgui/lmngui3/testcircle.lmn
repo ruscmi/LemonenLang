@@ -1,5 +1,4 @@
 lmport(lmngui);
-
 lgui_initwindow(600,600,"circle");
 lgui_setfps(60);
 while(lgui_windowshutdown()) {

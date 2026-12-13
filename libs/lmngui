@@ -5,14 +5,26 @@
 func lgui_getfps() {
 	return __builtin_getfps()
 };
-func lgui_rendertexturepl(w,h) {
-	return __builtin_strendertexture(w,h)
+func lgui_createtexture(w,h) {
+	return __builtin_createrendertexture(w,h)
+};
+func lgui_rendertexture(id) {
+	__builtinstrendertexture(id)
+};
+func lgui_loadfont(fontn) {
+	return __builtin_loadfontplease(fontn)
+};
+func lgui_setfont(namef) {
+	__builtin_setfont(namef)
+};
+func lgui_settertexture(getx,gety,id,alpha = 255) {
+	__builtin_drawtextureid(getx,gety,id)
 };
 func lgui_savetexture(name,id) {
 	__builtin_savetexture(name,id)	
 };
-func lgui_endtexturepl() {
-	__builtinendrendertexture()
+func lgui_endtexturepl(mode) {
+	__builtinendrendertexture(mode)
 };
 func lgui_getchar_pressed() {
 	return __builtin_getcharpressed()
@@ -126,7 +138,7 @@ COLOR_BUTTON_FOCUSED = [-1,-1,-1,-1];
 COLOR_BUTTON_TEXT = [-1,-1,-1];
 ROUND_BUTTON = [0];
 OUTLINE_BUTTON = [2.5];
-func lgui_drawbuttonlmn(x,y,size,figure,text = "",textsize = 10,colorname = 0,linecolor = 0,inv = 255) {
+func lgui_drawbuttonlmn(x,y,size,figure,text = "",textsize = 10,colorname = 0,linecolor = 0,inv = 255,mode = "pressed") {
 	if(colorname == 0) {
 		colorname = [160,160,160]
 	}
@@ -137,6 +149,10 @@ func lgui_drawbuttonlmn(x,y,size,figure,text = "",textsize = 10,colorname = 0,li
 	|| lmlen(lmtos(colorname)) == 0 || lmlen(lmtos(linecolor)) == 0) {
 		lmuck("[E]: arguments in lgui_drawbuttonlmn,return null value");
 		break;
+	}
+	if(lmtype(mode) != "STR") {
+		lmuck("[E]: unknown data-type on mode parameter")
+		break
 	}
 	if(lmtype(colorname) == "STR") {
 		if(lmtos(colorname) == "RED") {
@@ -247,7 +263,7 @@ func lgui_drawbuttonlmn(x,y,size,figure,text = "",textsize = 10,colorname = 0,li
 		}
 	}
 	if(COLOR_BUTTON_FOCUSED[0] == -1 && COLOR_BUTTON_FOCUSED[1] == -1 && COLOR_BUTTON_FOCUSED[2] == -1 && COLOR_BUTTON_FOCUSED[2] == -1) {
-		COLOR_BUTTON_FOCUSED[0],COLOR_BUTTON_FOCUSED[1],COLOR_BUTTON_FOCUSED[2],COLOR_BUTTON_FOCUSED[3] = 0,240,240,180
+		COLOR_BUTTON_FOCUSED[0],COLOR_BUTTON_FOCUSED[1],COLOR_BUTTON_FOCUSED[2],COLOR_BUTTON_FOCUSED[3] = 0,240,240,120
 	}
 	text_w = __builtin_getmeasuretxt(lmtos(text),textsize);
 	if(figure == "quad") {
@@ -290,15 +306,32 @@ func lgui_drawbuttonlmn(x,y,size,figure,text = "",textsize = 10,colorname = 0,li
 					COLOR_BUTTON_FOCUSED[2],COLOR_BUTTON_FOCUSED[3]);					
 				}
 			}
-			if(lgui_mouseclick("left")) {
-				if(COLOR_BUTTON_FOCUSED[0] <= 215 && COLOR_BUTTON_FOCUSED[1] <= 215 && COLOR_BUTTON_FOCUSED[2] <= 215) {
-					lgui_draw_circle(lmtod(x),lmtod(y),lmtod(size) + 2,COLOR_BUTTON_FOCUSED[0] + 40,COLOR_BUTTON_FOCUSED[1] + 40,
-					COLOR_BUTTON_FOCUSED[2] - 40,COLOR_BUTTON_FOCUSED[3]);
-				}else {
-					lgui_draw_circle(lmtod(x),lmtod(y),lmtod(size) + 2,COLOR_BUTTON_FOCUSED[0],COLOR_BUTTON_FOCUSED[1],
-					COLOR_BUTTON_FOCUSED[2],COLOR_BUTTON_FOCUSED[3]);					
+			if(mode == "pressed") {
+				if(lgui_mouseclick("left")) {
+					if(COLOR_BUTTON_FOCUSED[0] <= 215 && COLOR_BUTTON_FOCUSED[1] <= 215 && COLOR_BUTTON_FOCUSED[2] <= 215) {
+						lgui_draw_circle(lmtod(x),lmtod(y),lmtod(size) + 2,COLOR_BUTTON_FOCUSED[0] + 40,COLOR_BUTTON_FOCUSED[1] + 40,
+						COLOR_BUTTON_FOCUSED[2] - 40,COLOR_BUTTON_FOCUSED[3]);
+					}else {
+						lgui_draw_circle(lmtod(x),lmtod(y),lmtod(size) + 2,COLOR_BUTTON_FOCUSED[0],COLOR_BUTTON_FOCUSED[1],
+						COLOR_BUTTON_FOCUSED[2],COLOR_BUTTON_FOCUSED[3]);					
+					}
+					clicked = true
 				}
-				clicked = true
+				else if(mode == "downed") {
+					if(lgui_mousepressed("left")) {
+						if(COLOR_BUTTON_FOCUSED[0] <= 215 && COLOR_BUTTON_FOCUSED[1] <= 215 && COLOR_BUTTON_FOCUSED[2] <= 215) {
+							lgui_draw_circle(lmtod(x),lmtod(y),lmtod(size) + 2,COLOR_BUTTON_FOCUSED[0] + 40,COLOR_BUTTON_FOCUSED[1] + 40,
+							COLOR_BUTTON_FOCUSED[2] - 40,COLOR_BUTTON_FOCUSED[3]);
+						}else {
+							lgui_draw_circle(lmtod(x),lmtod(y),lmtod(size) + 2,COLOR_BUTTON_FOCUSED[0],COLOR_BUTTON_FOCUSED[1],
+							COLOR_BUTTON_FOCUSED[2],COLOR_BUTTON_FOCUSED[3]);					
+						}
+						clicked = true
+					}
+				}else  {
+					lmuck("[E]: unknown mode parameter")
+					break
+				}
 			}
 		}
 	}
@@ -318,15 +351,32 @@ func lgui_drawbuttonlmn(x,y,size,figure,text = "",textsize = 10,colorname = 0,li
 				lgui_draw_quad(lmtod(x)-2,lmtod(y)-2,sized + 4,lmtod(size) + 4,ROUND_BUTTON[0],segm,COLOR_BUTTON_FOCUSED[0],
 				COLOR_BUTTON_FOCUSED[1],COLOR_BUTTON_FOCUSED[2],COLOR_BUTTON_FOCUSED[3]);				
 			}
-			if(lgui_mouseclick("left")) {
-				if(COLOR_BUTTON_FOCUSED[0] <= 215 && COLOR_BUTTON_FOCUSED[1] <= 215 && COLOR_BUTTON_FOCUSED[2] <= 215) {
-					lgui_draw_quad(lmtod(x)-2,lmtod(y)-2,sized + 4,lmtod(size) + 4,ROUND_BUTTON[0],segm,COLOR_BUTTON_FOCUSED[0] + 40,
-					COLOR_BUTTON_FOCUSED[1] + 40,COLOR_BUTTON_FOCUSED[2] + 40,COLOR_BUTTON_FOCUSED[3]);
-				}else {
-					lgui_draw_quad(lmtod(x)-2,lmtod(y)-2,sized + 4,lmtod(size) + 4,ROUND_BUTTON[0],segm,COLOR_BUTTON_FOCUSED[0],
-					COLOR_BUTTON_FOCUSED[1],COLOR_BUTTON_FOCUSED[2],COLOR_BUTTON_FOCUSED[3]);				
+			if(mode == "pressed") {
+				if(lgui_mouseclick("left")) {
+					if(COLOR_BUTTON_FOCUSED[0] <= 215 && COLOR_BUTTON_FOCUSED[1] <= 215 && COLOR_BUTTON_FOCUSED[2] <= 215) {
+						lgui_draw_quad(lmtod(x)-2,lmtod(y)-2,sized + 4,lmtod(size) + 4,ROUND_BUTTON[0],segm,COLOR_BUTTON_FOCUSED[0] + 40,
+						COLOR_BUTTON_FOCUSED[1] + 40,COLOR_BUTTON_FOCUSED[2] + 40,COLOR_BUTTON_FOCUSED[3]);
+					}else {
+						lgui_draw_quad(lmtod(x)-2,lmtod(y)-2,sized + 4,lmtod(size) + 4,ROUND_BUTTON[0],segm,COLOR_BUTTON_FOCUSED[0],
+						COLOR_BUTTON_FOCUSED[1],COLOR_BUTTON_FOCUSED[2],COLOR_BUTTON_FOCUSED[3]);				
+					}
+					clicked = true
 				}
-				clicked = true
+			}
+			else if(mode == "downed") {
+				if(lgui_mousepressed("left")) {
+					if(COLOR_BUTTON_FOCUSED[0] <= 215 && COLOR_BUTTON_FOCUSED[1] <= 215 && COLOR_BUTTON_FOCUSED[2] <= 215) {
+						lgui_draw_quad(lmtod(x)-2,lmtod(y)-2,sized + 4,lmtod(size) + 4,ROUND_BUTTON[0],segm,COLOR_BUTTON_FOCUSED[0] + 40,
+						COLOR_BUTTON_FOCUSED[1] + 40,COLOR_BUTTON_FOCUSED[2] + 40,COLOR_BUTTON_FOCUSED[3]);
+					}else {
+						lgui_draw_quad(lmtod(x)-2,lmtod(y)-2,sized + 4,lmtod(size) + 4,ROUND_BUTTON[0],segm,COLOR_BUTTON_FOCUSED[0],
+						COLOR_BUTTON_FOCUSED[1],COLOR_BUTTON_FOCUSED[2],COLOR_BUTTON_FOCUSED[3]);				
+					}
+					clicked = true
+				}
+			}else  {
+				lmuck("[E]: unknown mode parameter")
+				break
 			}
 		}
 	}
@@ -355,7 +405,7 @@ func SETCOLOR(param,newparam) {
 };
 ROUND_SLIDER = [0];
 ROUND_THUMB = [0];
-__BUILTIN_DRAGGING_VALUE_FOR_SLIDER = [false];
+__BUILTIN_DRAGGING_VALUE_FOR_SLIDER = [];
 func lgui_draw_slider(coords,widhei,val,max_val,whsl,color,colorth,orient = "VERT") {
 	func execute_error(message) {
 		lmuck("\033[1;34m " + "[e]: " +   message +  "\n	lgui_draw_slider(coords,widhei,val,max_val,whsl,color,colorth)" + "\033[0m");
@@ -423,18 +473,23 @@ func lgui_draw_slider(coords,widhei,val,max_val,whsl,color,colorth,orient = "VER
 		execute_error("unvalid operation division for zero");
 	}
 	thumb_pos = (val / max_val) * max_track
-	if(getx >= x && getx <= x + w && gety >= y && gety <= y + h) {
-		if(lgui_mousepressed("left")) {
-			__BUILTIN_DRAGGING_VALUE_FOR_SLIDER[0] = true;
+	if(lmlen(__BUILTIN_DRAGGING_VALUE_FOR_SLIDER) == 0) {
+		if(getx >= x && getx <= x + w && gety >= y && gety <= y + h) {
+			if(lgui_mousepressed("left")) {
+				__BUILTIN_DRAGGING_VALUE_FOR_SLIDER = [x,y,true]
+			}
 		}
 	}
-	if(__BUILTIN_DRAGGING_VALUE_FOR_SLIDER[0]) {
-		if(lgui_mousepressed("left")) {
-			if(orient == "VERT") thumb_pos = gety - y - (hs / 2)
-			else if(orient == "HORIZ") thumb_pos = getx - x - (ws / 2)
-			if(thumb_pos < 0) { thumb_pos = 0 }
-			if(thumb_pos > max_track) { thumb_pos = h - hs }
-		}else __BUILTIN_DRAGGING_VALUE_FOR_SLIDER[0] = false
+	if(lmlen(__BUILTIN_DRAGGING_VALUE_FOR_SLIDER) == 3) {
+		if(__BUILTIN_DRAGGING_VALUE_FOR_SLIDER[0] == x 
+		&& __BUILTIN_DRAGGING_VALUE_FOR_SLIDER[1] == y) {
+			if(lgui_mousepressed("left") && __BUILTIN_DRAGGING_VALUE_FOR_SLIDER[2] == true) {
+				if(orient == "VERT") thumb_pos = gety - y - (hs / 2)
+				else if(orient == "HORIZ") thumb_pos = getx - x - (ws / 2)
+				if(thumb_pos < 0) { thumb_pos = 0 }
+				if(thumb_pos > max_track) { thumb_pos = max_track }
+			}else __BUILTIN_DRAGGING_VALUE_FOR_SLIDER = []
+		}
 	}
 	if(getx >= x && getx <= x + w && gety >= y && gety <= y + h) {
 		wheel = lgui_ismousedown()

@@ -34,7 +34,18 @@ func rnd_choices(arr,num) {
 	while(i < num) {
 		item = rnd_choice(arr)
 		res = lmtos(res) + lmtos(" ") + lmtos(item)
-		i = i + 1
+		i++
 	}
 	return res
+};
+func rnd_wchoices(arr,arrn) {
+	total = 0;
+	for(i=0;i<lmlen(arr);i++) {
+		total = total + arrn[i]
+	}	
+	rnd = rnd_randint(0,total-1)
+	for(i=0;rnd>=arrn[i];i++) {
+		rnd = rnd - arrn[i]
+	}
+	return arr[i]
 }

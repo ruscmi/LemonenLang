@@ -38,13 +38,36 @@ vector<Token>& LEX::tokenize(const string &code) {
 	  }
 	  if (isdigit(current)) {
 	    string val = "";
-	    while (i < len && isdigit(code[i])) {
-	      val += code[i];
-	      step();
-	      if(code[i] == '.' && isdigit(code[i + 1])) {
-	      	val += code[i];
-	      	step();
-	      }
+	    if(code[i] == '0' && i + 1 < len && code[i + 1] == 'x') {
+	    	val += "0x";
+    		step();
+   			step();
+    		while(i<len) {
+    			if(isdigit(code[i]) || code[i] == 'F' || code[i] == 'f' || code[i] == 'D' || code[i] == 'd'
+    			|| code[i] == 'C' || code[i] == 'c' || code[i] == 'B' || code[i] == 'b' || code[i] == 'A' || code[i] == 'a' ||
+    			code[i] == 'e' || code[i] == 'E') {
+    				val += code[i];
+    				step();
+    			}
+    			else {
+    				break;
+    			}
+   			}
+    		if(size(val) < 3) {
+    			cout<<"\033[1;31m[Lexer error]: unknown hex value\033[0m"<<endl;
+    			tokens.clear();
+    			return tokens;
+    		}
+	    }
+	    else {
+		    while (i < len && isdigit(code[i])) {
+		      val += code[i];
+		      step();
+		      if(code[i] == '.' && isdigit(code[i + 1])) {
+		      	val += code[i];
+		      	step();
+		      }
+		    }
 	    }
 	    T.KEY = TTYPE::NUMBER;
 	    T.VAL = val;

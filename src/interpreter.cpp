@@ -1111,6 +1111,7 @@ Value interpreter::evaluate(Node* node) {
 		}
 	}
 	else if(node->KEY == ST_ASSIGNMENT) {
+		bool found = false;
         if(node->right_children.empty()) {
             execute_error("right_elements is empty()",node);
             return ErrorValue{};
@@ -1122,6 +1123,7 @@ Value interpreter::evaluate(Node* node) {
             right_values.push_back(move(res));
         }
         if(node->children.size() == 1 && right_values.size() > 1) {
+        	found = false;
             string res = "";
             for(const Value& ev : right_values) {
                 if(holds_alternative<string>(ev)) {
@@ -1166,13 +1168,30 @@ Value interpreter::evaluate(Node* node) {
                 }
             }
             const string result = node->children[0]->VAL;
-            vars.back()[result] = res;
+            for(auto i = vars.rbegin(); i != vars.rend(); ++i) {
+            	auto find = i->find(result);
+            	if(find != i->end()) {
+            		find->second = res;
+            		found = true;
+            		break;
+            	}
+            }
+            if(!found) vars.back()[result] = res;
         }
         else if(node->children.size() == right_values.size()) {
             for(unsigned i = 0; i < node->children.size(); i++) {
+            	found = false;
                 if(node->children[i]->KEY == ST_VARIABLE) {
                     string name = node->children[i]->VAL;
-                    vars.back()[name] = move(right_values[i]);
+                    for(auto it = vars.rbegin(); it != vars.rend(); ++it) {
+                    	auto find = it->find(name);
+                    	if(find != it->end()) {
+                    		find->second = move(right_values[i]);
+                    		found = true;
+                    		break;
+                    	}
+                    }
+                    if(!found) vars.back()[name] = move(right_values[i]);
                 }
                 if(node->children[i]->KEY == ST_INDEX) {
                     Value target = evaluate(node->children[i]->left_index.get());
@@ -1211,8 +1230,17 @@ Value interpreter::evaluate(Node* node) {
         else if(node->children.size() > 1 && right_values.size() == 1) {
             Value expr = move(right_values[0]);
             for(const auto& child : node->children) {
+            	found = false;
                 const string name = child->VAL;
-                vars.back()[name] = expr;
+                for(auto it = vars.rbegin(); it != vars.rend(); ++it) {
+                	auto find = it->find(name);
+                	if(find != it->end()) {
+                		find->second = expr;
+                		found = true;
+                		break;
+                	}
+                }
+                if(!found) vars.back()[name] = expr;
             }
         }
         else {
