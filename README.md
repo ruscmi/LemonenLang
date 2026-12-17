@@ -12,6 +12,8 @@
 Hello everyone! 
 Lmnlang(Lemonenlang) is a fast dynamically typed scripting language with automatic memory management. 
 
+== **[LemonenLang DOCUMENTATION](docs/baselevel/en_docs/documentation.md)** ==
+
 What has been done in it?
 
 - **Lexer**
