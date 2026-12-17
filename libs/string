@@ -2,7 +2,13 @@
 	lmnlib - GPL v2.0 - see LICENSE or main.cpp file for details
                    string sequences by ruscmi
 -/
-
+func str_count_lines(string) {
+	count = 1
+	for(i=0;i<lmlen(string);i++) {
+		if(string[i] == "\n") count = count + 1
+	}
+	return count
+};
 func str_invertion(string) {
     len_string = lmlen(string)
     str_comp = ""

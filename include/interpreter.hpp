@@ -21,6 +21,7 @@ public:
     	vars.clear();
     }
     Value evaluate(Node* node);
+    Value index_complete(Node* target_node, Value new_value , Node* parent);
     std::string to_string_val(const Value& right);
 };
 class stackover_killer {

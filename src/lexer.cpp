@@ -76,6 +76,19 @@ vector<Token>& LEX::tokenize(const string &code) {
 	    tokens.push_back(T);
 	    continue;
 	  }
+	  if ((current == '+' || current == '/' || current == '*' || current == '-'
+	  || current == '%') && i + 1 < len && code[i + 1] == '=' ) {
+	  	string val(1,current);
+	  	val = val + "=";
+	  	T.KEY = TTYPE::ADDASS;
+	  	T.VAL = val;
+	  	T.LINE = start_line;
+	  	T.COL = start_col;
+	  	tokens.push_back(T);
+	  	step();
+	  	step();
+	  	continue;
+	  }
 	  if (current == '$' || current == '@') {
 	  	string val(1,current);
 	  	T.KEY = TTYPE::SPECSYMB;

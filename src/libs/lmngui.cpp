@@ -37,6 +37,22 @@ optional<Value>builtin_lmngui(const string& name,const vector<Value>& ev_args,No
 		}
 		return AcceptValue{};
 	}
+	if(name == "__builtinbegscissor" && is_initw == true) {
+		if(ev_args.size() == 4 && holds_alternative<double>(ev_args[0])
+		&& holds_alternative<double>(ev_args[1]) && holds_alternative<double>(ev_args[2])
+		&& holds_alternative<double>(ev_args[3])) {
+			BeginScissorMode(static_cast<int>(get<double>(ev_args[0])),static_cast<int>(get<double>(ev_args[1])),
+			static_cast<int>(get<double>(ev_args[2])),static_cast<int>(get<double>(ev_args[3])));
+		}else {
+			execute_error("need a 4 arguments: x,y,w,h",node);
+			return ErrorValue{};
+		}
+		return AcceptValue{};
+	}
+	if(name == "__builtinendscissor" && is_initw == true) {
+		EndScissorMode();
+		return AcceptValue{};
+	}
 	if(name == "__builtin_loadfontplease" && is_initw == true) {
 		if(ev_args.size() == 1 && holds_alternative<string>(ev_args[0])) {
 			string getstr = get<string>(ev_args[0]);
@@ -471,17 +487,18 @@ optional<Value>builtin_lmngui(const string& name,const vector<Value>& ev_args,No
 			return ErrorValue{};
 		}
 		string getstring = get<string>(ev_args[0]);
-		if((getstring == "basic" || getstring == "line") && ev_args.size() >= 10) {
+		if((getstring == "basic" || getstring == "line") && ev_args.size() >= 11) {
 			if(!holds_alternative<double>(ev_args[1]) || !holds_alternative<double>(ev_args[2]) ||
 			!holds_alternative<double>(ev_args[3]) || !holds_alternative<double>(ev_args[4]) ||
 			!holds_alternative<double>(ev_args[5]) || !holds_alternative<double>(ev_args[6]) ||
-			!holds_alternative<double>(ev_args[7]) || !holds_alternative<double>(ev_args[8])) {
+			!holds_alternative<double>(ev_args[7]) || !holds_alternative<double>(ev_args[8]) ||
+			!holds_alternative<double>(ev_args[9]) || !holds_alternative<double>(ev_args[10])) {
 				execute_error("unknown data-types on parameters",node);
 				return ErrorValue{};
 			}
 			if(getstring == "line") {
-				if(!holds_alternative<double>(ev_args[9])) {
-					execute_error("need a 10 arguments in lgui_draw_quadline() function",node);
+				if(ev_args.size() < 12 || !holds_alternative<double>(ev_args[11])) {
+					execute_error("need a 12 arguments in lgui_draw_quadline() function",node);
 					return ErrorValue{};
 				}
 			}

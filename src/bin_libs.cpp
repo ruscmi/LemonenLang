@@ -9,12 +9,13 @@
 #include "../include/libs/time_lib.h"
 using namespace std;
 const unordered_map<string,emblibs>maplib = {
-	{"string",{___libs_string,___libs_string_len}},
+	{"string",{______libs_string,______libs_string_len}},
 	{"math",{______libs_math,______libs_math_len}},
 	{"system",{______libs_system,______libs_system_len}},
 	{"time",{______libs_time,______libs_time_len}},
 	{"ansi",{______libs_ansi,______libs_ansi_len}},
 	{"random",{______libs_random,______libs_random_len}},
 	{"file",{______libs_file,______libs_file_len}},
-	{"lmngui",{______libs_lmngui,______libs_lmngui_len}}	
+	{"lmngui",{______libs_lmngui,______libs_lmngui_len}},
+	{"random",{______libs_random,______libs_random_len}}	
 };

@@ -1,3 +1,4 @@
+include/libs/** linguist-vendored linguist-generated
 media/* linguist-vendored
 include/raygui.h linguist-vendored
 include/robotofontm.h linguist-vendored

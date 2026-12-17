@@ -11,6 +11,12 @@ func lgui_createtexture(w,h) {
 func lgui_rendertexture(id) {
 	__builtinstrendertexture(id)
 };
+func lgui_begscissormode(x,y,w,h) {
+	__builtinbegscissor(x,y,w,h)
+};
+func lgui_endscissormode() {
+	__builtinendscissor()
+};
 func lgui_loadfont(fontn) {
 	return __builtin_loadfontplease(fontn)
 };
@@ -317,21 +323,21 @@ func lgui_drawbuttonlmn(x,y,size,figure,text = "",textsize = 10,colorname = 0,li
 					}
 					clicked = true
 				}
-				else if(mode == "downed") {
-					if(lgui_mousepressed("left")) {
-						if(COLOR_BUTTON_FOCUSED[0] <= 215 && COLOR_BUTTON_FOCUSED[1] <= 215 && COLOR_BUTTON_FOCUSED[2] <= 215) {
-							lgui_draw_circle(lmtod(x),lmtod(y),lmtod(size) + 2,COLOR_BUTTON_FOCUSED[0] + 40,COLOR_BUTTON_FOCUSED[1] + 40,
-							COLOR_BUTTON_FOCUSED[2] - 40,COLOR_BUTTON_FOCUSED[3]);
-						}else {
-							lgui_draw_circle(lmtod(x),lmtod(y),lmtod(size) + 2,COLOR_BUTTON_FOCUSED[0],COLOR_BUTTON_FOCUSED[1],
-							COLOR_BUTTON_FOCUSED[2],COLOR_BUTTON_FOCUSED[3]);					
-						}
-						clicked = true
+			}
+			else if(mode == "downed") {
+				if(lgui_mousepressed("left")) {
+					if(COLOR_BUTTON_FOCUSED[0] <= 215 && COLOR_BUTTON_FOCUSED[1] <= 215 && COLOR_BUTTON_FOCUSED[2] <= 215) {
+						lgui_draw_circle(lmtod(x),lmtod(y),lmtod(size) + 2,COLOR_BUTTON_FOCUSED[0] + 40,COLOR_BUTTON_FOCUSED[1] + 40,
+						COLOR_BUTTON_FOCUSED[2] - 40,COLOR_BUTTON_FOCUSED[3]);
+					}else {
+						lgui_draw_circle(lmtod(x),lmtod(y),lmtod(size) + 2,COLOR_BUTTON_FOCUSED[0],COLOR_BUTTON_FOCUSED[1],
+						COLOR_BUTTON_FOCUSED[2],COLOR_BUTTON_FOCUSED[3]);					
 					}
-				}else  {
-					lmuck("[E]: unknown mode parameter")
-					break
+					clicked = true
 				}
+			}else  {
+				lmuck("[E]: unknown mode parameter")
+				break
 			}
 		}
 	}
@@ -420,12 +426,12 @@ func lgui_draw_slider(coords,widhei,val,max_val,whsl,color,colorth,orient = "VER
 		["BLUE",[0,0,255,255]]
 	];
 	if(lmtype(coords) == "ARR" && lmlen(coords) == 2) {
-		x,y = coords[0],coords[1]
+		xs,ys = coords[0],coords[1]
 	}else {
 		execute_error("need a two arguments in coords(ARR) argument: ")
 	};
 	if(lmtype(widhei) == "ARR" && lmlen(widhei) == 2) {
-		w,h = widhei[0],widhei[1]
+		wss,hss = widhei[0],widhei[1]
 	}else {
 		execute_error("need a two arguments in widhei(ARR) argument: ");
 	};
@@ -466,32 +472,32 @@ func lgui_draw_slider(coords,widhei,val,max_val,whsl,color,colorth,orient = "VER
 	if(val > max_val) val = max_val;
 	getx,gety = lgui_getmousex(),lgui_getmousey();
 	max_track = 0;
-	if(orient == "VERT") max_track = h - hs
-	else if(orient == "HORIZ") max_track = w - ws
+	if(orient == "VERT") max_track = hss - hs
+	else if(orient == "HORIZ") max_track = wss - ws
 	else execute_error("unknown orient parameter");
 	if(max_track <= 0 ) {
 		execute_error("unvalid operation division for zero");
 	}
 	thumb_pos = (val / max_val) * max_track
 	if(lmlen(__BUILTIN_DRAGGING_VALUE_FOR_SLIDER) == 0) {
-		if(getx >= x && getx <= x + w && gety >= y && gety <= y + h) {
+		if(getx >= xs && getx <= xs + wss && gety >= ys && gety <= ys + hss) {
 			if(lgui_mousepressed("left")) {
-				__BUILTIN_DRAGGING_VALUE_FOR_SLIDER = [x,y,true]
+				__BUILTIN_DRAGGING_VALUE_FOR_SLIDER = [xs,ys,true]
 			}
 		}
 	}
 	if(lmlen(__BUILTIN_DRAGGING_VALUE_FOR_SLIDER) == 3) {
-		if(__BUILTIN_DRAGGING_VALUE_FOR_SLIDER[0] == x 
-		&& __BUILTIN_DRAGGING_VALUE_FOR_SLIDER[1] == y) {
+		if(__BUILTIN_DRAGGING_VALUE_FOR_SLIDER[0] == xs 
+		&& __BUILTIN_DRAGGING_VALUE_FOR_SLIDER[1] == ys) {
 			if(lgui_mousepressed("left") && __BUILTIN_DRAGGING_VALUE_FOR_SLIDER[2] == true) {
-				if(orient == "VERT") thumb_pos = gety - y - (hs / 2)
-				else if(orient == "HORIZ") thumb_pos = getx - x - (ws / 2)
+				if(orient == "VERT") thumb_pos = gety - ys - (hs / 2)
+				else if(orient == "HORIZ") thumb_pos = getx - xs - (ws / 2)
 				if(thumb_pos < 0) { thumb_pos = 0 }
 				if(thumb_pos > max_track) { thumb_pos = max_track }
 			}else __BUILTIN_DRAGGING_VALUE_FOR_SLIDER = []
 		}
 	}
-	if(getx >= x && getx <= x + w && gety >= y && gety <= y + h) {
+	if(getx >= xs && getx <= xs + wss && gety >= ys && gety <= ys + hss) {
 		wheel = lgui_ismousedown()
 		if(wheel != 0) {
 			speed = 10;
@@ -500,16 +506,16 @@ func lgui_draw_slider(coords,widhei,val,max_val,whsl,color,colorth,orient = "VER
 			if(thumb_pos > max_track) thumb_pos = max_track
 		}
 	}
-	lgui_draw_quad(x,y,w,h,ROUND_SLIDER[0],50,r,g,b,a);
+	lgui_draw_quad(xs,ys,wss,hss,ROUND_SLIDER[0],50,r,g,b,a);
 	if(orient == "VERT") {
-		draw_x = x
-		if(ws > w) draw_x = x + (w - ws) / 2
-		lgui_draw_quad(draw_x,y + thumb_pos,ws,hs,ROUND_THUMB[0],50,rt,gt,bt,at)
+		draw_x = xs
+		if(ws > wss) draw_x = xs + (wss - ws) / 2
+		lgui_draw_quad(draw_x,ys + thumb_pos,ws,hs,ROUND_THUMB[0],50,rt,gt,bt,at)
 	}
 	else if(orient == "HORIZ") {
-		draw_y = y
-		if(hs > h) draw_y = y + (h-hs) / 2
-		lgui_draw_quad(x + thumb_pos,draw_y,ws,hs,ROUND_THUMB[0],50,rt,gt,bt,at)
+		draw_y = ys
+		if(hs > hss) draw_y = ys + (hss-hs) / 2
+		lgui_draw_quad(xs + thumb_pos,draw_y,ws,hs,ROUND_THUMB[0],50,rt,gt,bt,at)
 	}
 	return (thumb_pos / max_track) * max_val
 };

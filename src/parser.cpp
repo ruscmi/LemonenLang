@@ -86,6 +86,64 @@ unique_ptr<Node> Parser::parse_null() {
 	}
 	return nullptr;
 }
+unique_ptr<Node> Parser::parse_fastgo() {
+	unique_ptr<Node>fastgo_block = nullptr;
+	auto fastgo = make_unique<Node>(peer());
+	fastgo->KEY = ST_FASTGO;
+	fastgo->VAL = "fastgo";
+	if(peer().KEY == TTYPE::SEPARATOR && peer().VAL == "(") {
+		advanced();
+		if(peer().KEY == TTYPE::SEPARATOR && peer().VAL == ")") {
+			error("need a expression and iterations");
+			return nullptr;
+		}else {
+			if(peer().KEY != TTYPE::SEPARATOR || peer().VAL != "{"){
+				error("expected '{' in one argument fastgo()");
+				return nullptr;
+			}else {
+				advanced();
+			}
+			fastgo_block = make_unique<Node>(peer());
+			fastgo_block->KEY = ST_BLOCK; 
+			while(peer().KEY != TTYPE::SEPARATOR || peer().VAL != "}") {
+			    unique_ptr<Node>expr = parse_statement();
+			    if(expr) {
+			        fastgo_block->children.push_back(move(expr));
+			    }else {
+			        error("expected statement logic in ST_BLOCK");
+			        return nullptr;
+			    }
+			    if(peer().KEY == TTYPE::END_EX) {
+					advanced();
+			    }
+			    if(peer().KEY == TTYPE::END) {
+			        error("expected TTYPE::END in ST_BLOCK");
+			        return nullptr;
+			    }
+			}
+			advanced();
+			if(peer().KEY == TTYPE::SEPARATOR && peer().VAL == ",") {
+				advanced();
+				fastgo->right_index = parse_expression();
+				if(peer().KEY == TTYPE::SEPARATOR && peer().VAL == ")") {
+					advanced();
+				}
+				else {
+					error("expected ')' in fastgo() function");
+					return nullptr;
+				}
+			}else {
+				error("expected ',' in fastgo() function");
+				return nullptr;
+			}
+		}
+	}else {
+		error("expected '(' in fastgo() function");
+		return nullptr;
+	}
+	fastgo->block_while = move(fastgo_block);
+	return fastgo;
+}
 unique_ptr<Node> Parser::parse_lmnlang() {
 	auto lmnlang = make_unique<Node>(peer());
 	lmnlang->KEY = ST_LMNLANG;
@@ -319,6 +377,7 @@ unique_ptr<Node> Parser::parse_return() {
     advanced();
     auto returner = make_unique<Node>(peer());
     returner->KEY = ST_RETURN;
+    returner->VAL = peer().KEY;
     returner->right_index = parse_boolea_expression();
     if(!returner->right_index) {
         error("returning null zero value in returner->right_index");
@@ -744,9 +803,14 @@ unique_ptr<Node> Parser::parse_statement() {
 	    while(pos_expr < tokenize.size() && tokenize[pos_expr].KEY != TTYPE::END_EX) {
 	        if(tokenize[pos_expr].VAL == "(" || tokenize[pos_expr].VAL == "{" || tokenize[pos_expr].VAL == "[") parens++; 
 	        if(tokenize[pos_expr].VAL == ")" || tokenize[pos_expr].VAL == "}" || tokenize[pos_expr].VAL == "]") parens--; 
-	        if(parens == 0 && tokenize[pos_expr].KEY == TTYPE::OPERATOR && tokenize[pos_expr].VAL == "=") {
-	            is_assignment = true;
-	            break;
+	        if(parens == 0) {
+	        	if(tokenize[pos_expr].KEY == TTYPE::OPERATOR && tokenize[pos_expr].VAL == "=") {
+	            	is_assignment = true;
+	            	break;
+	            }
+	            if(tokenize[pos_expr].KEY == TTYPE::ADDASS) {
+	            	return parse_addassignment();
+	            }
 	        }
 	        if(parens <= -1) {
 	        	break;
@@ -837,6 +901,10 @@ unique_ptr<Node> Parser::parse_factor() {
 	    }
 	    else if(current.VAL == "null") {
 	    	left = parse_null();
+	    }
+	    else if(current.VAL == "fastgo") {
+	    	advanced();
+	    	left = parse_fastgo();
 	    }
 	    else if(current.VAL == "lmtod") {
 	        advanced();
@@ -1106,25 +1174,37 @@ unique_ptr<Node> Parser::parse_factor() {
 	}
 	while(peer().KEY == TTYPE::SEPARATOR && peer().VAL == ".") {
 	    advanced();
-	    if(peer().KEY == TTYPE::STRING && peer().VAL == "lmpush") {
+	    if(peer().KEY == TTYPE::STRING && (peer().VAL == "lmpush" || peer().VAL == "lmpop")) {
+	    	string curval = peer().VAL;
+	    	unique_ptr<Node> expr;
 	        advanced();
 	        if(peer().KEY == TTYPE::SEPARATOR && peer().VAL == "(") {
 	            advanced();
-	            unique_ptr<Node> expr = parse_expression();
-	            if(!expr) {
-	                error("expected expression in array lmpush");
-	                return nullptr;
+	            if(curval == "lmpush") {
+		            expr = parse_expression();
+		            if(!expr) {
+		                error("expected expression in array lmpush");
+		                return nullptr;
+		            }
 	            }
 	            if(peer().KEY == TTYPE::SEPARATOR && peer().VAL == ")") {
 	                advanced();
-	                auto pusher = make_unique<Node>(peer());
-	                pusher->KEY = ST_ARRAY_PUSH;
-	                pusher->VAL = peer().VAL;
-	                pusher->left_index = move(left);
-	                pusher->right_index = move(expr);
-	                left = move(pusher);
+	                if(curval == "lmpush") {
+		                auto pusher = make_unique<Node>(peer());
+		                pusher->KEY = ST_ARRAY_PUSH;
+		                pusher->VAL = curval;
+		                pusher->left_index = move(left);
+		                pusher->right_index = move(expr);
+		                left = move(pusher);
+	                }else {
+	                	auto popper = make_unique<Node>(peer());
+	                	popper->KEY = ST_ARRAY_POP;
+	                	popper->VAL = curval;
+	                	popper->left_index = move(left);
+	                	left = move(popper);
+	                }
 	            }else {
-	                error("expected ')' in array lmpush");
+	                error("expected ')' in array additions");
 	                return nullptr;
 	            }
 	        }
@@ -1263,4 +1343,29 @@ unique_ptr<Node> Parser::parse_expression() {
 		current = peer();
 	}
 	return left;
+}
+unique_ptr<Node> Parser::parse_addassignment() {
+	unique_ptr<Node>left = parse_expression();
+	if(left == nullptr) {
+	    return nullptr;
+	}
+	Token cur = peer();
+	Token op_token = cur;
+	const string op = cur.VAL;
+	advanced();
+	unique_ptr<Node> right = parse_expression();
+	if(right == nullptr) {
+	    error("missing right operand for logic operator");
+		return nullptr;
+	}
+	if(left->KEY != ST_VARIABLE && left->KEY != ST_INDEX) {
+		error("invalid left operand");
+		return nullptr;
+	}
+	auto node = make_unique<Node>(op_token);
+	node->KEY = ST_ADDASS;
+	node->VAL = op;
+	node->left_index = move(left);
+	node->right_index = move(right);
+	return node;
 }

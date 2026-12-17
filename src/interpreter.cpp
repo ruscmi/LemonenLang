@@ -28,6 +28,13 @@ static int calldepth = 0;
 const int maxdepth = 250;
 static int arraydepth = 0;
 const int maxarrdepth = 250;
+size_t utf8_len(string str) {
+	size_t count = 0;
+	for(unsigned char c : str) {
+		if((c & 0xC0) != 0x80) count++;
+	}
+	return count;
+}
 string interpreter::execute_error(const string& msg,Node* node) {
 	if(mode == false) {
 	    cerr<<"\033[1;31m[Interpreter error]: "<<msg<<"\033[0m"<<endl;
@@ -79,10 +86,146 @@ Value interpreter::evaluate(Node* node) {
 			return ErrorValue{};
 		}
 	}
+	else if(node->KEY == ST_ARRAY_POP) {
+		Value left = evaluate(node->left_index.get());
+		if(holds_alternative<ErrorValue>(left)) return left;
+		if(!holds_alternative<shared_ptr<ArrayValue>>(left)) {
+			execute_error("need a array value on lmpop()",node);
+			return ErrorValue{};
+		} 
+		auto getarr = get<shared_ptr<ArrayValue>>(left);
+		getarr->pop();
+		return AcceptValue{};
+	}
+	else if(node->KEY == ST_ADDASS) {
+		Value left_expr = evaluate(node->left_index.get());
+		Value right_expr = evaluate(node->right_index.get());
+		bool founder_var = false;
+		if(holds_alternative<ErrorValue>(left_expr) || holds_alternative<ErrorValue>(right_expr)) {
+			execute_error("right or left expression have bad value",node);
+			return ErrorValue{};
+		}
+		string getname_var = node->left_index->VAL;
+		string getop = node->VAL;
+		Value newval;
+		if(getop == "+=") {
+			if(holds_alternative<double>(left_expr) && holds_alternative<double>(right_expr)) {
+				newval = get<double>(left_expr) + get<double>(right_expr);
+			}
+			else if(holds_alternative<string>(left_expr) && holds_alternative<string>(right_expr)) {
+				newval = get<string>(left_expr) + get<string>(right_expr);
+			}
+			else if(holds_alternative<shared_ptr<ArrayValue>>(left_expr) && holds_alternative<shared_ptr<ArrayValue>>(right_expr)) {
+				auto res = make_shared<ArrayValue>();
+				auto left = get<shared_ptr<ArrayValue>>(left_expr);
+				auto right = get<shared_ptr<ArrayValue>>(right_expr);
+				res->elements.reserve(left->elements.size() + right->elements.size());
+				res->elements.insert(res->elements.end(),left->elements.begin(),left->elements.end());
+				res->elements.insert(res->elements.end(),right->elements.begin(),right->elements.end());
+				newval = res;
+			}else {
+				execute_error("unknown data-type for += operator",node);
+				return ErrorValue{};
+			}
+		}
+		else if(getop == "-=" && holds_alternative<double>(left_expr) && holds_alternative<double>(right_expr)) {
+			newval = get<double>(left_expr) - get<double>(right_expr);
+		}
+		else if(getop == "*=") {
+			if(holds_alternative<double>(left_expr)) {
+				if(holds_alternative<double>(right_expr)) {
+					newval = get<double>(left_expr) * get<double>(right_expr);
+				}
+				else if(holds_alternative<string>(right_expr)) {
+					if(get<double>(left_expr) > 1000000) {
+						execute_error("expected limit of multiplication string",node);
+						return ErrorValue{};
+					} 
+					string res = "";
+					unsigned int i = 0;
+					while(i < get<double>(left_expr)) {
+						res += get<string>(left_expr);
+						i++; 
+					}
+				}else {
+					execute_error("unknown data-type for double add assignment operation",node);
+					return ErrorValue{};
+				}
+			}
+			else if(holds_alternative<string>(left_expr) && holds_alternative<double>(right_expr)) {
+				if(get<double>(right_expr) > 1000000) {
+					execute_error("expected limit of multiplication string",node);
+					return ErrorValue{};
+				} 
+				string res = "";
+				unsigned int i = 0;
+				while(i < get<double>(right_expr)) {
+					res += get<string>(left_expr);
+					i++; 
+				}
+			}else {
+				execute_error("unknown data-type for *= operator",node);
+				return ErrorValue{};
+			}
+		}
+		else if(getop == "/=" && holds_alternative<double>(left_expr) && holds_alternative<double>(right_expr)) {
+			if(get<double>(right_expr) != 0) {
+				newval = get<double>(left_expr) / get<double>(right_expr);
+			}else {
+				execute_error("cannot be divided by zero",node);
+				return ErrorValue{};
+			}
+		}
+		else if(getop == "%=" && holds_alternative<double>(left_expr) && holds_alternative<double>(right_expr)) {
+			if(get<double>(right_expr) != 0) {
+				newval = fmod(get<double>(left_expr),get<double>(right_expr));
+			}
+		}else {
+			execute_error("unknown assignment operator",node);
+			return ErrorValue{};
+		}
+		if(node->left_index->KEY == ST_INDEX) {
+			index_complete(node->left_index.get(), newval , node);
+		}
+		else if(node->left_index->KEY == ST_VARIABLE) {
+			for(auto it = vars.rbegin(); it != vars.rend(); ++it) {
+				auto find = it->find(getname_var);
+				if(find != it->end()) {
+					find->second = newval;
+					founder_var = true;
+					break;
+				}
+			}
+			if(!founder_var)vars.back()[getname_var] = newval;
+		}
+		return AcceptValue{};
+	}
+	else if(node->KEY == ST_FASTGO) {
+		Value iters = evaluate(node->right_index.get());
+		if(holds_alternative<ErrorValue>(iters)) return iters;
+		if(!holds_alternative<double>(iters)) {
+			execute_error("need a number value of iterations",node);
+			return ErrorValue{};
+		}
+		for(unsigned int i = 0; i < get<double>(iters); ++i) {
+			if(node->block_while) {
+				Value res_fn = evaluate(node->block_while.get());
+				if(holds_alternative<ErrorValue>(res_fn) ||
+				holds_alternative<Continuer>(res_fn) ||
+				holds_alternative<Breaker>(res_fn)) {
+					if(holds_alternative<Continuer>(res_fn)) continue;
+					else if(holds_alternative<Breaker>(res_fn)) break;
+					else return res_fn;
+				}
+			}
+		}
+		return AcceptValue{};
+	}
 	else if(node->KEY == ST_NULL) {
 		return NullValue{};
 	}
 	else if(node->KEY == ST_PREF_INCREMENT) {
+		bool found = false;
 		string var_name = node->right_index->VAL;
 		string valop = node->VAL;
 		Value val = evaluate(node->right_index.get());
@@ -103,10 +246,25 @@ Value interpreter::evaluate(Node* node) {
 			execute_error("unknown increment operator: " + valop,node);
 			return ErrorValue{};
 		}
-		vars.back()[var_name] = newval;
-		return getval;
+		if(node->right_index->KEY == ST_INDEX) {
+			Value res = index_complete(node->right_index.get(), newval , node);
+			if(holds_alternative<ErrorValue>(res)) return res;
+		}
+		if(node->right_index->KEY == ST_VARIABLE) {
+			for(auto it = vars.rbegin(); it != vars.rend(); ++it) {
+				auto find = it->find(var_name);
+				if(find != it->end()) {
+					find->second = newval;
+					found = true;
+					break;
+				}
+			}
+			if(!found) vars.back()[var_name] = newval;
+		}
+		return newval;
 	}
 	else if(node->KEY == ST_INCREMENT) {
+		bool found = false;
 		string var_name = node->left_index->VAL;
 		string valop = node->VAL;
 		Value val = evaluate(node->left_index.get());
@@ -127,7 +285,21 @@ Value interpreter::evaluate(Node* node) {
 			execute_error("unknown increment operator: " + valop,node);
 			return ErrorValue{};
 		}
-		vars.back()[var_name] = newval;
+		if(node->left_index->KEY == ST_INDEX) {
+			Value res = index_complete(node->left_index.get(), newval , node);
+			if(holds_alternative<ErrorValue>(res)) return res;
+		}
+		if(node->left_index->KEY == ST_VARIABLE) {
+			for(auto it = vars.rbegin(); it != vars.rend(); ++it) {
+				auto find = it->find(var_name);
+				if(find != it->end()) {
+					find->second = newval;
+					found = true;
+					break;
+				}
+			}
+			if(!found) vars.back()[var_name] = newval;
+		}
 		return getval;
 	}
 	else if(node->KEY == ST_NOP) {
@@ -310,10 +482,12 @@ Value interpreter::evaluate(Node* node) {
     	        break;
     	    }
     	    Value body_res = evaluate(node->children[3].get());
+    	    if(holds_alternative<Breaker>(body_res)) break;
     	    if(holds_alternative<ErrorValue>(body_res)) { return body_res; }
     	    Value step = evaluate(node->children[2].get());
     	    if(holds_alternative<ErrorValue>(step)) { return step; }
     	    if(holds_alternative<NullValue>(step)) return false;
+			if(holds_alternative<Continuer>(body_res)) continue;
 	    }
 	    return AcceptValue{};
 	}
@@ -513,7 +687,7 @@ Value interpreter::evaluate(Node* node) {
 	    if(holds_alternative<ErrorValue>(val)) { return val; }
 	    if(holds_alternative<string>(val)) {
 	        string val_expr = get<string>(val);
-	        return (double)val_expr.length();
+	        return (double)utf8_len(val_expr);
 	    }
 	    if(holds_alternative<double>(val)) {
 	        execute_error("you can't measure the length of numbers ",node);
@@ -563,29 +737,29 @@ Value interpreter::evaluate(Node* node) {
 	    return Continuer{};
 	}
 	else if(node->KEY == ST_WHILE) {
+	    if(!node->block_while) {
+	        Value val = evaluate(node->left_index.get());
+	        if(holds_alternative<ErrorValue>(val)) { return val; }
+	        if(holds_alternative<NullValue>(val)) return false;	 
+	        if(holds_alternative<bool>(val)) return get<bool>(val);
+	        if(holds_alternative<double>(val)) return get<double>(val) != 0.0; 
+	        return AcceptValue{};           
+	    }
 	    Value last_val;
 	    while(true) {
 	        Value val = evaluate(node->left_index.get());
 	        if(holds_alternative<ErrorValue>(val)) { return val; }
-	        if(holds_alternative<NullValue>(val)) return false;
+	        if(holds_alternative<NullValue>(val)) return false;	 
 	        if(holds_alternative<bool>(val)) {
-	            if(!get<bool>(val)) {
-	                break;
-	            }
+	            if(!get<bool>(val)) break;
 	        }
-	        if(holds_alternative<double>(val)) {
-	            if(get<double>(val) == 0.0) {
-	                break;
-	            }
+	        else if(holds_alternative<double>(val)) {
+	            if(get<double>(val) == 0.0) break;
 	        }
-	        if(node->block_while) {
-	            last_val = evaluate(node->block_while.get());
-	            if(holds_alternative<ErrorValue>(last_val)) { return last_val; }
-	            if(holds_alternative<Breaker>(last_val)) { last_val = AcceptValue{}; break; }
-	            if(holds_alternative<Continuer>(last_val)) { last_val = AcceptValue{}; continue; }	            
-	        }else {
-	            break;
-	        }
+	        last_val = evaluate(node->block_while.get());
+	        if(holds_alternative<ErrorValue>(last_val)) { return last_val; }
+	        if(holds_alternative<Breaker>(last_val)) { last_val = AcceptValue{}; break; }
+	        if(holds_alternative<Continuer>(last_val)) { last_val = AcceptValue{}; continue; }
 	    }
 	    return last_val;
 	}
@@ -1117,6 +1291,7 @@ Value interpreter::evaluate(Node* node) {
             return ErrorValue{};
         }
         vector<Value>right_values;
+        right_values.reserve(node->right_children.size());
         for(const auto& child : node->right_children) {
             Value res = evaluate(child.get());
             if(holds_alternative<ErrorValue>(res)) { return res; };
@@ -1194,36 +1369,7 @@ Value interpreter::evaluate(Node* node) {
                     if(!found) vars.back()[name] = move(right_values[i]);
                 }
                 if(node->children[i]->KEY == ST_INDEX) {
-                    Value target = evaluate(node->children[i]->left_index.get());
-                    Value index = evaluate(node->children[i]->right_index.get());
-                    if(holds_alternative<ErrorValue>(target)) return target;
-                    if(holds_alternative<ErrorValue>(index)) return index;
-                    if(holds_alternative<shared_ptr<ArrayValue>>(target)) {
-                        auto getter = get<shared_ptr<ArrayValue>>(target);
-                        double idx_d = get<double>(index);
-                        if(idx_d < 0) {
-                            execute_error("index in array < 0",node);
-                            return ErrorValue{};
-                        }
-                        size_t idx = static_cast<size_t>(idx_d);
-                        if(idx < getter->elements.size()) {
-                            getter->elements[idx] = move(right_values[i]);   
-                        }else {
-                            execute_error("ST_INDEX > ARRAY.SIZE()",node);
-                            return ErrorValue{};
-                        }
-                    }else if(holds_alternative<shared_ptr<DictValue>>(target)) {
-                        if(!holds_alternative<string>(index)) {
-                            execute_error("index is not string,return unknown value",node);
-                            return ErrorValue{};
-                        }
-                        auto get_target = get<shared_ptr<DictValue>>(target);
-                        string get_index = get<string>(index);
-                        get_target->dict_val[get_index] = move(right_values[i]);
-                    }else {
-                        execute_error("this is not correct type for ST_INDEX",node);
-                        return ErrorValue{};
-                    }
+					index_complete(node->children[i].get(), right_values[i] , node);
                 }
             }
         }
@@ -1387,4 +1533,37 @@ string interpreter::to_string_val(const Value& right) {
 		return res + "}";
 	}
 	return "unknown data-type in lmtos func";
+}
+Value interpreter::index_complete(Node* target_node, Value new_value , Node* parent) {
+	Value target = evaluate(target_node->left_index.get());
+	Value index = evaluate(target_node->right_index.get());
+	if(holds_alternative<ErrorValue>(target)) return target;
+	if(holds_alternative<ErrorValue>(index)) return index;
+	if(holds_alternative<shared_ptr<ArrayValue>>(target)) {
+	    auto getter = get<shared_ptr<ArrayValue>>(target);
+	    double idx_d = get<double>(index);
+	    if(idx_d < 0) {
+	        execute_error("index in array < 0",parent);
+	        return ErrorValue{};
+	    }
+	    size_t idx = static_cast<size_t>(idx_d);
+	    if(idx < getter->elements.size()) {
+	        getter->elements[idx] = move(new_value);   
+	    }else {
+	        execute_error("ST_INDEX > ARRAY.SIZE()",parent);
+	        return ErrorValue{};
+	    }
+	}else if(holds_alternative<shared_ptr<DictValue>>(target)) {
+	    if(!holds_alternative<string>(index)) {
+	        execute_error("index is not string,return unknown value",parent);
+	        return ErrorValue{};
+	    }
+	    auto get_target = get<shared_ptr<DictValue>>(target);
+	    string get_index = get<string>(index);
+	    get_target->dict_val[get_index] = move(new_value);
+	}else {
+	    execute_error("this is not correct type for ST_INDEX",parent);
+	    return ErrorValue{};
+	}
+	return AcceptValue{};
 }

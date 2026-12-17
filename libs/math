@@ -4,7 +4,6 @@
 -/
 
 // FUNCTIONS
-GLOBAL_VALUE_LOOPS = [0];
 func math_full(num) {
 	if(lmlen(lmtos(num)) > 6) {
 		return lmtos(num)
@@ -13,17 +12,7 @@ func math_full(num) {
 	}
 };
 func math_fibonacci(n) {
-	if( n <= 0) return 0
-	if( n == 1) return 1
-	a = 0
-	b = 1
-	c = 0
-	for(i = 2; i <= n; i = i + 1) {
-		c = a + b
-		a = b
-		b = c
-	}
-	return c
+	return __builtin_fibonacci(n)
 };
 func math_iseven(num) {
 	if(lmtype(num) == "NUM") {
@@ -52,22 +41,7 @@ func math_min(a,b) {
 	}
 };
 func math_degree(num,deg) {
-	if(deg == 0) {
-		return 1;
-	}
-	if(deg < 0) {
-		num = 1 / num
-		deg = -deg
-	}
-	res = 1
-	while(deg > 0) {
-		if(deg % 2 != 0) {
-			res = res * num
-		}
-		num = num * num
-		deg = (deg - (deg % 2)) / 2 
-	}
-	return res
+	return __builtin_pownum(num,deg)
 };
 func math_floor(num) {
 	if( num >= 0) {

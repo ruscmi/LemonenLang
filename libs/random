@@ -2,50 +2,16 @@
 	lmnlib - GPL v2.0 - see LICENSE or main.cpp file for details
                    random sequences by ruscmi
 -/
-lmport(ansi);
-lmport(time);
-RAND = { 
-    "seed" : time_gettime("s"),
-    "a" : 16807,
-    "c" : 0,
-    "m" : 2147483647 
-};
-func next_raw() {
-    RAND["seed"] = (RAND["a"] * RAND["seed"] + RAND["c"]) % RAND["m"]
-    return RAND["seed"]
-};
-func rnd_randint(min_val,max_val) {
-    span = (max_val - min_val) + 1
-    raw = next_raw()
-    if(raw < 0) {
-        raw = 0 - raw
-    }
-    return min_val + (raw % span)
+func rnd_randint(min,max) {
+	return __builtin_rndrand(min,max)
 };
 func rnd_choice(arr) {
-    len = lmlen(arr)
-    if(len == 0) { return lmuck(paint_red("E: lmlen(arr) == 0")) }
-    idx = rnd_randint(0,len - 1)
-    return arr[idx] 
+	return __builtin_rndchoice(arr)
 };
 func rnd_choices(arr,num) {
-	res = ""
-	i = 0
-	while(i < num) {
-		item = rnd_choice(arr)
-		res = lmtos(res) + lmtos(" ") + lmtos(item)
-		i++
-	}
-	return res
+	return __builtin_rndchoices(arr,num)
 };
 func rnd_wchoices(arr,arrn) {
-	total = 0;
-	for(i=0;i<lmlen(arr);i++) {
-		total = total + arrn[i]
-	}	
-	rnd = rnd_randint(0,total-1)
-	for(i=0;rnd>=arrn[i];i++) {
-		rnd = rnd - arrn[i]
-	}
-	return arr[i]
+	return __builtin_rndwchoices(arr,arrn)
 }
+

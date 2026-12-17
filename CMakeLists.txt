@@ -28,6 +28,7 @@ add_executable(lmnlang
 	src/libs/filelib.cpp
 	src/libs/math.cpp
 	src/bin_libs.cpp
+	src/libs/random.cpp
 )
 target_link_libraries(lmnlang PRIVATE ${READLINE_LIBRARY} raylib)
 include(GNUInstallDirs)

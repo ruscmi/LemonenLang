@@ -19,6 +19,7 @@ public:
 	Token advanced();
 	std::string error(const std::string& msg);
 	std::unique_ptr<Node> parse_program();
+	std::unique_ptr<Node> parse_fastgo();
 	std::unique_ptr<Node> parse_null();
 	std::unique_ptr<Node> parse_lmnlang();
 	std::unique_ptr<Node> parse_tostr();
@@ -44,6 +45,7 @@ public:
 	std::unique_ptr<Node> parse_logic_expression();
 	std::unique_ptr<Node> parse_term();
 	std::unique_ptr<Node> parse_expression();
+	std::unique_ptr<Node> parse_addassignment();
 };
 class parse_killer {
 	public:
